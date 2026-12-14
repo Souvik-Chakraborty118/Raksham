@@ -44,7 +44,7 @@ function applyPreset(name, btnEl) {
     if (btnEl) btnEl.classList.add("active");
 
     if (name === "helmet") {
-        document.getElementById("tag-headline").value = "🚨 SCAN IN EMERGENCY";
+        document.getElementById("tag-headline").value = "SCAN IN EMERGENCY";
         document.getElementById("qr-fg").value = "#111111";
         document.getElementById("qr-bg").value = "#ffffff";
         document.getElementById("frame-accent").value = "#FF003C";
@@ -58,7 +58,7 @@ function applyPreset(name, btnEl) {
         document.getElementById("dot-style").value = "classy-rounded";
         document.getElementById("corner-style").value = "extra-rounded";
     } else if (name === "wallet") {
-        document.getElementById("tag-headline").value = "RAKSHAM MEDICAL TAG";
+        document.getElementById("tag-headline").value = "SCAN TO ALERT";
         document.getElementById("qr-fg").value = "#0f172a";
         document.getElementById("qr-bg").value = "#ffffff";
         document.getElementById("frame-accent").value = "#b91c1c";
