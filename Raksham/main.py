@@ -29,6 +29,15 @@ def hash_password(password: str):
     return hashlib.sha256(password.encode()).hexdigest()
 app = FastAPI()
 
+from sms_gateway import (
+    router as sms_gateway_router,
+    init_sms_queue_table,
+    send_own_sms,
+    send_own_sms_sync,
+)
+
+init_sms_queue_table()
+app.include_router(sms_gateway_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
