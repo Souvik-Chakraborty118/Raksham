@@ -20,21 +20,24 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from psycopg2.extras import RealDictCursor
-
-EARTH_RADIUS_KM = 6371.0
-MAX_MATCH_RADIUS_KM = 35.0
-DATASET_PATH = Path(__file__).resolve().parent / "data" / "emergency_services.json"
-BACKEND_PUBLIC_URL = "https://raksham-api-zdv4.onrender.com"
-def hash_password(password: str):
-    return hashlib.sha256(password.encode()).hexdigest()
-app = FastAPI()
-
 from sms_gateway import (
     router as sms_gateway_router,
     init_sms_queue_table,
     send_own_sms,
     send_own_sms_sync,
 )
+
+EARTH_RADIUS_KM = 6371.0
+MAX_MATCH_RADIUS_KM = 35.0
+DATASET_PATH = Path(__file__).resolve().parent / "data" / "emergency_services.json"
+BACKEND_PUBLIC_URL = "https://raksham-api-zdv4.onrender.com"
+
+
+def hash_password(password: str):
+    return hashlib.sha256(password.encode()).hexdigest()
+
+
+app = FastAPI()
 
 init_sms_queue_table()
 app.include_router(sms_gateway_router)
@@ -45,22 +48,32 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
 @app.get("/")
 async def root():
     return {"status": "online"}
+
+
 @app.get("/health")
 async def health():
     return {"status": "alive"}
+
+
 def get_db_connection():
     return psycopg2.connect(os.getenv("DATABASE_URL"), cursor_factory=RealDictCursor)
+
+
 try:
     ai_model = joblib.load("models/multilingual_rf_model.pkl")
 except Exception:
     ai_model = None
+
 live_locations = {}
-active_alert_tokens = {}  # {token: {user_id, victim_name, contacts, created_at, cancelled}}
-recent_ip_hits = {}       # {ip: [timestamps]}
-#TWO-STAGE SPATIAL ROUTER: BALLTREE O(log N) + OSRM ROAD ETA
+active_alert_tokens = {}
+recent_ip_hits = {}
+
+
 class SpatialEmergencyRouter:
     def __init__(self, json_path: Path):
         self.by_category = {"hospital": [], "police_station": [], "ambulance": []}
@@ -83,6 +96,7 @@ class SpatialEmergencyRouter:
             "SpatialEmergencyRouter loaded:",
             {k: len(v) for k, v in self.by_category.items()},
         )
+
     @staticmethod
     def _fallback_service(category: str) -> dict:
         defaults = {
@@ -200,25 +214,60 @@ class SpatialEmergencyRouter:
             "ambulance": amb,
         }
 
+
 spatial_router = SpatialEmergencyRouter(DATASET_PATH)
 
-#PYDANTIC MODELS
+
 class NewUser(BaseModel):
-    email: str; password: str; name: str; blood_group: str; allergies: str; conditions: str
-    phone: str; em1: str; em2: str; em3: str; em4: str; em5: str; em6: str
+    email: str
+    password: str
+    name: str
+    blood_group: str
+    allergies: str
+    conditions: str
+    phone: str
+    em1: str
+    em2: str
+    em3: str
+    em4: str
+    em5: str
+    em6: str
 
 
-class LoginUser(BaseModel): email: str; password: str
-class ProfileRequest(BaseModel): email: str
+class LoginUser(BaseModel):
+    email: str
+    password: str
+
+
+class ProfileRequest(BaseModel):
+    email: str
 
 
 class UpdateUser(BaseModel):
-    current_email: str; email: str; name: str; blood_group: str; allergies: str; conditions: str
-    phone: str; em1: str; em2: str; em3: str; em4: str; em5: str; em6: str
+    current_email: str
+    email: str
+    name: str
+    blood_group: str
+    allergies: str
+    conditions: str
+    phone: str
+    em1: str
+    em2: str
+    em3: str
+    em4: str
+    em5: str
+    em6: str
 
 
-class LocationUpdate(BaseModel): user_id: str; lat: float; lon: float
-class CoordinatesPayload(BaseModel): lat: float; lon: float
+class LocationUpdate(BaseModel):
+    user_id: str
+    lat: float
+    lon: float
+
+
+class CoordinatesPayload(BaseModel):
+    lat: float
+    lon: float
 
 
 class EmergencyPayload(BaseModel):
@@ -245,12 +294,27 @@ class TriagePayload(BaseModel):
     lang: str = "en"
 
 
-class ChatMessage(BaseModel): role: str; content: str
-class ChatPayload(BaseModel): message: str; services: dict = {}; history: List[ChatMessage] = []
-class MedicalReportPayload(BaseModel): email: str; image_base64: str
-class ProfileVisibilityPayload(BaseModel): email: str; show_medical_summary: bool
+class ChatMessage(BaseModel):
+    role: str
+    content: str
 
-#MULTI GROQ API KEY FALLBACK PARSER
+
+class ChatPayload(BaseModel):
+    message: str
+    services: dict = {}
+    history: List[ChatMessage] = []
+
+
+class MedicalReportPayload(BaseModel):
+    email: str
+    image_base64: str
+
+
+class ProfileVisibilityPayload(BaseModel):
+    email: str
+    show_medical_summary: bool
+
+
 def load_groq_keys() -> List[str]:
     keys = []
     for env_var in ("GROQ_API_KEYS", "GROQ_API_KEY", "GROQ_API_KEY_1", "GROQ_API_KEY_2"):
@@ -270,6 +334,8 @@ CHAT_MODELS = [
     "openai/gpt-oss-120b",
 ]
 VISION_MODEL = "qwen/qwen3.8-27b"
+
+
 def clean_llm_output(raw_text: str) -> str:
     if not raw_text:
         return ""
@@ -277,27 +343,16 @@ def clean_llm_output(raw_text: str) -> str:
         return raw_text.split("</think>")[-1].strip()
     return raw_text.strip()
 
-#TEXTBEE HELPER
-def send_textbee_sms(recipients: List[str], message: str):
-    textbee_key = os.getenv("TEXTBEE_API_KEY")
-    textbee_device = os.getenv("TEXTBEE_DEVICE_ID")
-    clean_recips = [c.strip() for c in recipients if c and len(c.strip()) >= 5]
-    if not (clean_recips and textbee_key and textbee_device):
-        return
-    url = f"https://api.textbee.dev/api/v1/gateway/devices/{textbee_device}/send-sms"
-    try:
-        resp = requests.post(
-            url,
-            json={"recipients": clean_recips, "message": message},
-            headers={"x-api-key": textbee_key, "Content-Type": "application/json"},
-            timeout=8,
-        )
-        if resp.status_code >= 400:
-            print(f"TextBee SMS failed ({resp.status_code}): {resp.text}")
-    except Exception as e:
-        print(f"TextBee SMS exception: {e}")
 
-#FAMILY SMS + VICTIM "I'M SAFE" KILL-SWITCH SMS
+def send_textbee_sms(recipients, message: str):
+    if isinstance(recipients, str):
+        recipients = [recipients]
+    clean_recips = [c.strip() for c in recipients if c and len(c.strip()) >= 5]
+    if not clean_recips:
+        return
+    return send_own_sms_sync(clean_recips, message)
+
+
 def normalize_indian_phone(phone: str) -> str:
     digits = "".join(ch for ch in (phone or "").strip() if ch.isdigit() or ch == "+")
     if len(digits) == 10 and digits.isdigit():
@@ -449,11 +504,12 @@ def dispatch_authority_alerts(
         except Exception as e:
             print(f"HTTPS email webhook dispatch failed: {e}")
 
-#ROUTES
+
 @app.post("/nearest_services")
 async def nearest_services(payload: CoordinatesPayload):
     services = await spatial_router.find_all_nearest(payload.lat, payload.lon)
     return {"status": "success", "services": services}
+
 
 @app.post("/register")
 async def register(user: NewUser):
@@ -467,32 +523,42 @@ async def register(user: NewUser):
             "INSERT INTO users (user_id, email, password, name, blood_group, allergies, conditions, phone, em1, em2, em3, em4, em5, em6, qr_image) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             (user_id, user.email.strip().lower(), hashed_password, user.name, user.blood_group, user.allergies, user.conditions, user.phone, user.em1, user.em2, user.em3, user.em4, user.em5, user.em6, qr_link),
         )
-        conn.commit(); cursor.close(); conn.close()
+        conn.commit()
+        cursor.close()
+        conn.close()
         return {"message": "User registered"}
     except Exception as e:
         return {"error": str(e)}
 
+
 @app.post("/login")
 async def login(user: LoginUser):
     try:
-        conn = get_db_connection(); cursor = conn.cursor()
+        conn = get_db_connection()
+        cursor = conn.cursor()
         cursor.execute(
             "SELECT * FROM users WHERE LOWER(TRIM(email)) = %s AND password = %s",
             (user.email.strip().lower(), hash_password(user.password.strip())),
         )
-        row = cursor.fetchone(); cursor.close(); conn.close()
+        row = cursor.fetchone()
+        cursor.close()
+        conn.close()
         if row:
             return {"message": "Login successful"}
         return {"error": "Invalid email or password"}
     except Exception as e:
         return {"error": str(e)}
 
+
 @app.post("/retrieve_profile_data")
 async def retrieve_profile(req: ProfileRequest):
     try:
-        conn = get_db_connection(); cursor = conn.cursor()
+        conn = get_db_connection()
+        cursor = conn.cursor()
         cursor.execute("SELECT * FROM users WHERE email = %s", (req.email,))
-        row = cursor.fetchone(); cursor.close(); conn.close()
+        row = cursor.fetchone()
+        cursor.close()
+        conn.close()
         if row:
             return {"user_data": row, "qr_image": row.get("qr_image")}
         return {"error": "Not found"}
@@ -503,12 +569,15 @@ async def retrieve_profile(req: ProfileRequest):
 @app.get("/profile/{user_id}")
 async def get_public_profile(user_id: str):
     try:
-        conn = get_db_connection(); cursor = conn.cursor()
+        conn = get_db_connection()
+        cursor = conn.cursor()
         cursor.execute(
             "SELECT name, blood_group, allergies, conditions, phone, em1, em2, em3, em4, em5, em6, medical_summary, show_medical_summary FROM users WHERE user_id = %s",
             (user_id,),
         )
-        row = cursor.fetchone(); cursor.close(); conn.close()
+        row = cursor.fetchone()
+        cursor.close()
+        conn.close()
         if row:
             if not row.get("show_medical_summary", True):
                 row["medical_summary"] = None
@@ -517,15 +586,19 @@ async def get_public_profile(user_id: str):
     except Exception as e:
         return {"error": str(e)}
 
+
 @app.post("/update_profile")
 async def update_profile(user: UpdateUser):
     try:
-        conn = get_db_connection(); cursor = conn.cursor()
+        conn = get_db_connection()
+        cursor = conn.cursor()
         cursor.execute(
             "UPDATE users SET email=%s, name=%s, blood_group=%s, allergies=%s, conditions=%s, phone=%s, em1=%s, em2=%s, em3=%s, em4=%s, em5=%s, em6=%s WHERE email=%s",
             (user.email, user.name, user.blood_group, user.allergies, user.conditions, user.phone, user.em1, user.em2, user.em3, user.em4, user.em5, user.em6, user.current_email),
         )
-        conn.commit(); cursor.close(); conn.close()
+        conn.commit()
+        cursor.close()
+        conn.close()
         return {"message": "Updated"}
     except Exception as e:
         return {"error": str(e)}
@@ -544,9 +617,9 @@ async def get_location(user_id: str):
         return {"status": "success", "data": {"lat": loc["lat"], "lon": loc["lon"]}}
     return {"status": "error", "message": "Location unavailable."}
 
+
 @app.post("/trigger_emergency")
 async def trigger_emergency(payload: EmergencyPayload, request: Request, background_tasks: BackgroundTasks):
-    """Alerts personal emergency contacts (em1-em6) and texts a 1-tap 'I'm Safe' Kill-Switch link to the victim."""
     if payload.latitude is not None and payload.longitude is not None:
         live_locations[payload.user_id] = {"lat": payload.latitude, "lon": payload.longitude, "timestamp": time.time()}
 
@@ -565,12 +638,15 @@ async def trigger_emergency(payload: EmergencyPayload, request: Request, backgro
     safe_token = uuid.uuid4().hex[:12]
 
     try:
-        conn = get_db_connection(); cursor = conn.cursor()
+        conn = get_db_connection()
+        cursor = conn.cursor()
         cursor.execute(
             "SELECT name, blood_group, phone, em1, em2, em3, em4, em5, em6 FROM users WHERE user_id = %s",
             (payload.user_id,),
         )
-        row = cursor.fetchone(); cursor.close(); conn.close()
+        row = cursor.fetchone()
+        cursor.close()
+        conn.close()
         if row:
             contacts = [row["em1"], row["em2"], row["em3"], row["em4"], row["em5"], row["em6"]]
             active_alert_tokens[safe_token] = {
@@ -595,9 +671,9 @@ async def trigger_emergency(payload: EmergencyPayload, request: Request, backgro
 
     return {"status": "Family Emergency Alert Triggered", "safe_token": safe_token, "services": services}
 
+
 @app.get("/safe/{token}", response_class=HTMLResponse)
 async def victim_safe_page(token: str):
-    """Read-only confirmation screen so SMS link-preview bots cannot auto-cancel alerts."""
     entry = active_alert_tokens.get(token)
     if not entry:
         return HTMLResponse(
@@ -634,7 +710,6 @@ async def victim_safe_page(token: str):
 
 @app.post("/safe/{token}/confirm", response_class=HTMLResponse)
 async def victim_safe_confirm(token: str, background_tasks: BackgroundTasks):
-    """Cancels alert and texts family ONLY when a human taps the Confirm button."""
     entry = active_alert_tokens.get(token)
     if not entry:
         return HTMLResponse("<h2>Link Expired</h2>", status_code=404)
@@ -667,7 +742,6 @@ async def victim_safe_confirm(token: str, background_tasks: BackgroundTasks):
 
 @app.post("/alert_authorities")
 async def alert_authorities(payload: AuthorityAlertPayload, background_tasks: BackgroundTasks):
-    """Explicit opt-in dispatch requiring bystander live-camera verification photo."""
     if not payload.scene_photo_base64:
         return {"status": "error", "message": "Live camera scene photo is required before alerting authorities."}
     services = payload.services or {}
@@ -693,12 +767,15 @@ async def alert_authorities(payload: AuthorityAlertPayload, background_tasks: Ba
             call_only.append({"category": cat, "name": name, "phone": svc.get("landline") or "112"})
 
     try:
-        conn = get_db_connection(); cursor = conn.cursor()
+        conn = get_db_connection()
+        cursor = conn.cursor()
         cursor.execute(
             "SELECT name, blood_group, allergies, conditions, medical_summary, show_medical_summary FROM users WHERE user_id = %s",
             (payload.user_id,),
         )
-        row = cursor.fetchone(); cursor.close(); conn.close()
+        row = cursor.fetchone()
+        cursor.close()
+        conn.close()
         if not row:
             return {"status": "error", "message": "User profile not found."}
 
@@ -724,6 +801,7 @@ async def alert_authorities(payload: AuthorityAlertPayload, background_tasks: Ba
         "call_only": call_only,
         "services": services,
     }
+
 
 @app.post("/ai_triage")
 async def ai_triage(payload: TriagePayload):
@@ -773,6 +851,7 @@ async def ai_triage(payload: TriagePayload):
             pass
     return {"status": "success", "suggestions": guidance, "services": dispatched}
 
+
 @app.post("/chat")
 async def chat_endpoint(payload: ChatPayload):
     hosp_name = payload.services.get("hospital", {}).get("name", "the nearest hospital")
@@ -821,6 +900,7 @@ async def chat_endpoint(payload: ChatPayload):
 
     return {"response": f"Connection issue. Call 112 or head to {hosp_name}."}
 
+
 @app.post("/upload_medical_report")
 async def upload_medical_report(payload: MedicalReportPayload):
     if not GROQ_KEYS_LIST:
@@ -855,27 +935,35 @@ async def upload_medical_report(payload: MedicalReportPayload):
                 continue
 
     if not summary:
-        return {"error": "Could not analyze the report right now. All AI keys failed."}
+        return {"Could not analyze the report right now. All AI keys failed."}
 
     try:
-        conn = get_db_connection(); cursor = conn.cursor()
+        conn = get_db_connection()
+        cursor = conn.cursor()
         cursor.execute(
             "UPDATE users SET medical_report_image=%s, medical_summary=%s, medical_summary_updated_at=NOW() WHERE email=%s",
             (payload.image_base64, summary, payload.email),
         )
-        conn.commit(); cursor.close(); conn.close()
+        conn.commit()
+        cursor.close()
+        conn.close()
         return {"message": "Success", "summary": summary}
     except Exception as e:
         return {"error": str(e)}
+
+
 @app.post("/set_medical_visibility")
 async def set_medical_visibility(payload: ProfileVisibilityPayload):
     try:
-        conn = get_db_connection(); cursor = conn.cursor()
+        conn = get_db_connection()
+        cursor = conn.cursor()
         cursor.execute(
             "UPDATE users SET show_medical_summary=%s WHERE email=%s",
             (payload.show_medical_summary, payload.email),
         )
-        conn.commit(); cursor.close(); conn.close()
+        conn.commit()
+        cursor.close()
+        conn.close()
         return {"message": "Visibility updated"}
     except Exception as e:
         return {"error": str(e)}
