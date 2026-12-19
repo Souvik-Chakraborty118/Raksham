@@ -1279,7 +1279,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const label = btn ? btn.querySelector(".raksham-app-label") : null;
     const androidTip = document.getElementById("androidInstallTip");
     const iosGuide = document.getElementById("iosInstallGuide");
-    if (!promo || !btn) return;
+    if (!promo || !btn || btn.dataset.rakshamBound === "1") return;
+    btn.dataset.rakshamBound = "1";
 
     // 1. Auto-hide inside the installed Raksham Android App
     if (typeof window.AndroidDownloader !== "undefined") {
@@ -1303,9 +1304,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const APK_URL =
-      "https://github.com/Souvik-Chakraborty118/Raksham/releases/download/v1.0.0/Raksham-v1.0.0.apk";
-
     const isIOS =
       /iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -1321,14 +1319,14 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
 
-    btn.addEventListener("click", function () {
+    btn.addEventListener("click", function (e) {
       if (isIOS) {
+        e.preventDefault();
         if (iosGuide) iosGuide.hidden = !iosGuide.hidden;
         return;
       }
-
+      // On Android/Desktop, let the native <a href> trigger the APK download
       if (androidTip) androidTip.hidden = false;
-      window.location.href = APK_URL;
     });
   }
 
