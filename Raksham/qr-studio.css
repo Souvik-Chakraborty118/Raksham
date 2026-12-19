@@ -273,3 +273,110 @@ input[type="color"] {
     margin-top: 10px;
     text-align: center;
 }
+/* --- Sleek Top-Right Raksham App Pill --- */
+.raksham-app-fab {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.raksham-app-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: linear-gradient(135deg, #ff003c 0%, #d90429 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(255, 0, 60, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.raksham-app-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(255, 0, 60, 0.36);
+}
+
+.raksham-app-pill:active {
+  transform: scale(0.96);
+}
+
+.raksham-app-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.raksham-app-popover {
+  width: 240px;
+  padding: 12px 13px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #18181b;
+  border: 1px solid #f1d5dc;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(24, 24, 27, 0.14);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.raksham-app-popover[hidden] {
+  display: none !important;
+}
+
+.raksham-app-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  color: #d90429;
+  margin-bottom: 6px;
+}
+
+.raksham-app-close {
+  background: none;
+  border: none;
+  color: #71717a;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.raksham-app-popover p {
+  margin: 4px 0 0;
+  color: #3f3f46;
+}
+
+.raksham-app-popover ol {
+  margin: 4px 0 0 16px;
+  padding: 0;
+  color: #3f3f46;
+}
+
+.raksham-app-popover code {
+  background: #fff1f2;
+  color: #be123c;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.raksham-app-note {
+  font-size: 11px;
+  color: #71717a;
+}
