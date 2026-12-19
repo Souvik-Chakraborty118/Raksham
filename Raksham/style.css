@@ -645,93 +645,109 @@ hr {
     font-size: 14px;
 }
 /* --- Raksham App Download Card --- */
-.raksham-app-card {
-  margin: 20px auto;
-  padding: 18px 16px;
-  max-width: 380px;
-  background: #18181b;
-  color: #fafafa;
-  border: 1px solid #27272a;
-  border-radius: 14px;
-  text-align: center;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+.raksham-app-fab {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
 }
 
-.raksham-app-badge {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #ff4d73;
-  background: rgba(255, 0, 60, 0.14);
-  padding: 4px 10px;
+.raksham-app-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: linear-gradient(135deg, #ff003c 0%, #d90429 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 999px;
-  margin-bottom: 8px;
-}
-
-.raksham-app-title {
-  margin: 0 0 6px;
-  font-size: 16px;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.raksham-app-desc {
-  margin: 0 0 14px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: #a1a1aa;
-}
-
-.raksham-app-btn {
-  width: 100%;
-  padding: 12px 18px;
-  background: #ff003c;
-  color: #ffffff;
-  border: none;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.18s ease, transform 0.12s ease;
-}
-
-.raksham-app-btn:hover {
-  background: #e00035;
-}
-
-.raksham-app-btn:active {
-  transform: scale(0.98);
-}
-
-.raksham-app-guide {
-  margin-top: 12px;
-  padding: 12px;
-  background: #27272a;
-  color: #e4e4e7;
-  border-radius: 10px;
-  text-align: left;
+  font-family: inherit;
   font-size: 12.5px;
-  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(255, 0, 60, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.raksham-app-guide p {
-  margin: 6px 0 0;
+.raksham-app-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(255, 0, 60, 0.36);
 }
 
-.raksham-app-guide ol {
-  margin: 6px 0 0 18px;
+.raksham-app-pill:active {
+  transform: scale(0.96);
+}
+
+.raksham-app-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.raksham-app-popover {
+  width: 240px;
+  padding: 12px 13px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #18181b;
+  border: 1px solid #f1d5dc;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(24, 24, 27, 0.14);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.raksham-app-popover[hidden] {
+  display: none !important;
+}
+
+.raksham-app-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  color: #d90429;
+  margin-bottom: 6px;
+}
+
+.raksham-app-close {
+  background: none;
+  border: none;
+  color: #71717a;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.raksham-app-popover p {
+  margin: 4px 0 0;
+  color: #3f3f46;
+}
+
+.raksham-app-popover ol {
+  margin: 4px 0 0 16px;
   padding: 0;
+  color: #3f3f46;
 }
 
-.raksham-app-guide code {
-  background: #18181b;
-  padding: 2px 5px;
+.raksham-app-popover code {
+  background: #fff1f2;
+  color: #be123c;
+  padding: 1px 5px;
   border-radius: 4px;
-  font-size: 11.5px;
+  font-size: 11px;
 }
 
 .raksham-app-note {
-  color: #a1a1aa;
-  font-size: 11.5px;
+  font-size: 11px;
+  color: #71717a;
 }
