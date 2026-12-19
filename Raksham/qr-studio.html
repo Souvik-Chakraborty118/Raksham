@@ -8,37 +8,36 @@
     <link rel="stylesheet" href="qr-studio.css?v=1">
     <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.9.2/lib/qr-code-styling.js"></script>
 </head>
-<section id="rakshamAppPromo" class="raksham-app-card" aria-label="Raksham Android App">
-  <div class="raksham-app-badge">ANDROID APP &bull; 5.54 MB</div>
-  <h3 class="raksham-app-title">Get Offline SIM SOS on Your Phone</h3>
-  <p class="raksham-app-desc">
-    Send GPS emergency SMS straight from your SIM card even without mobile data.
-    Bystander QR scans always open in the browser with zero app download.
-  </p>
-
-  <button id="rakshamDownloadBtn" type="button" class="raksham-app-btn">
-    Download Raksham App (APK)
+<div id="rakshamAppPromo" class="raksham-app-fab" aria-label="Download Raksham Android App">
+  <button id="rakshamDownloadBtn" type="button" class="raksham-app-pill">
+    <svg class="raksham-app-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+      <polyline points="7 10 12 15 17 10"></polyline>
+      <line x1="12" y1="15" x2="12" y2="3"></line>
+    </svg>
+    <span class="raksham-app-label">Get App</span>
   </button>
 
-  <div id="androidInstallTip" class="raksham-app-guide" hidden>
-    <strong>Quick install tip:</strong>
-    <p>
-      Open <code>Raksham-v1.0.0.apk</code> from your notification bar or Downloads.
-      If Android asks, tap <b>Allow from this source</b> or <b>More details &rarr; Install anyway</b>.
-    </p>
+  <div id="androidInstallTip" class="raksham-app-popover" hidden>
+    <div class="raksham-app-popover-head">
+      <span>Downloading APK (5.5 MB)</span>
+      <button type="button" class="raksham-app-close" aria-label="Close">&times;</button>
+    </div>
+    <p>Open <code>Raksham-v1.0.0.apk</code> from Downloads. Tap <b>Allow</b> or <b>Install anyway</b> if prompted.</p>
   </div>
 
-  <div id="iosInstallGuide" class="raksham-app-guide" hidden>
-    <strong>Install Raksham on iPhone:</strong>
+  <div id="iosInstallGuide" class="raksham-app-popover" hidden>
+    <div class="raksham-app-popover-head">
+      <span>Install on iPhone</span>
+      <button type="button" class="raksham-app-close" aria-label="Close">&times;</button>
+    </div>
     <ol>
-      <li>Open this page in <b>Safari</b> and tap the <b>Share</b> icon.</li>
-      <li>Tap <b>Add to Home Screen</b> &rarr; <b>Add</b>.</li>
+      <li>Tap Safari's <b>Share</b> icon.</li>
+      <li>Choose <b>Add to Home Screen</b> &rarr; <b>Add</b>.</li>
     </ol>
-    <p class="raksham-app-note">
-      Offline SIM SOS is currently Android-only due to iOS system limits.
-    </p>
+    <p class="raksham-app-note">Offline SIM SOS is Android-only.</p>
   </div>
-</section>
+</div>
 <body>
     <div class="studio-wrap">
         <div class="top-bar">
