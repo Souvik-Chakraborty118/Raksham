@@ -1272,3 +1272,61 @@ document.addEventListener("DOMContentLoaded", () => {
     // 2. Poll Render every 4s for live movement updates
     pollLiveLocation();
 });
+(function initRakshamAppDownload() {
+  function setup() {
+    const promo = document.getElementById("rakshamAppPromo");
+    const btn = document.getElementById("rakshamDownloadBtn");
+    const androidTip = document.getElementById("androidInstallTip");
+    const iosGuide = document.getElementById("iosInstallGuide");
+    if (!promo || !btn) return;
+
+    // 1. Auto-hide when opened inside the installed Raksham Android App
+    if (typeof window.AndroidDownloader !== "undefined") {
+      promo.style.display = "none";
+      return;
+    }
+
+    // 2. Keep bystander QR scans 0-app (never show on profile/track or tagged URLs)
+    const path = window.location.pathname.toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const isBystanderScan =
+      path.includes("profile") ||
+      path.includes("track") ||
+      params.has("id") ||
+      params.has("uid") ||
+      params.has("tag") ||
+      params.has("user");
+
+    if (isBystanderScan) {
+      promo.style.display = "none";
+      return;
+    }
+
+    const APK_URL =
+      "https://github.com/Souvik-Chakraborty118/Raksham/releases/download/v1.0.0/Raksham-v1.0.0.apk";
+
+    const isIOS =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    if (isIOS) {
+      btn.textContent = "Install Raksham on iPhone";
+    }
+
+    btn.addEventListener("click", function () {
+      if (isIOS) {
+        if (iosGuide) iosGuide.hidden = !iosGuide.hidden;
+        return;
+      }
+
+      if (androidTip) androidTip.hidden = false;
+      window.location.href = APK_URL;
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
+})();
