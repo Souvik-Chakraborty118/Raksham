@@ -299,3 +299,67 @@ async function initStudio() {
 }
 
 document.addEventListener("DOMContentLoaded", initStudio);
+(function initRakshamAppDownload() {
+  function setup() {
+    const promo = document.getElementById("rakshamAppPromo");
+    const btn = document.getElementById("rakshamDownloadBtn");
+    const label = btn ? btn.querySelector(".raksham-app-label") : null;
+    const androidTip = document.getElementById("androidInstallTip");
+    const iosGuide = document.getElementById("iosInstallGuide");
+    if (!promo || !btn || btn.dataset.rakshamBound === "1") return;
+    btn.dataset.rakshamBound = "1";
+
+    // 1. Auto-hide inside the installed Raksham Android App
+    if (typeof window.AndroidDownloader !== "undefined") {
+      promo.style.display = "none";
+      return;
+    }
+
+    // 2. Keep bystander QR scans 0-app
+    const path = window.location.pathname.toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const isBystanderScan =
+      path.includes("profile") ||
+      path.includes("track") ||
+      params.has("id") ||
+      params.has("uid") ||
+      params.has("tag") ||
+      params.has("user");
+
+    if (isBystanderScan) {
+      promo.style.display = "none";
+      return;
+    }
+
+    const isIOS =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    if (isIOS && label) {
+      label.textContent = "Install App";
+    }
+
+    promo.querySelectorAll(".raksham-app-close").forEach(function (closeBtn) {
+      closeBtn.addEventListener("click", function () {
+        const pop = closeBtn.closest(".raksham-app-popover");
+        if (pop) pop.hidden = true;
+      });
+    });
+
+    btn.addEventListener("click", function (e) {
+      if (isIOS) {
+        e.preventDefault();
+        if (iosGuide) iosGuide.hidden = !iosGuide.hidden;
+        return;
+      }
+      // On Android/Desktop, let the native <a href> trigger the APK download
+      if (androidTip) androidTip.hidden = false;
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
+})();
