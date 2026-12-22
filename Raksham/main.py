@@ -441,8 +441,6 @@ def dispatch_authority_alerts(
     zero_bystander: bool = False,
 ):
     email_webhook_url = (os.getenv("EMAIL_WEBHOOK_URL") or "").strip()
-    demo_phone = (os.getenv("DEMO_OVERRIDE_PHONE") or "").strip()
-    demo_email = (os.getenv("DEMO_OVERRIDE_EMAIL") or "").strip()
 
     sms_recipients = []
     email_recipients = []
@@ -455,9 +453,6 @@ def dispatch_authority_alerts(
         addr = svc.get("emergency_email")
         if addr and addr not in email_recipients:
             email_recipients.append(addr)
-
-    target_sms = [demo_phone] if demo_phone else sms_recipients
-    target_emails = [demo_email] if demo_email else email_recipients
 
     maps_link = (
         f"https://www.google.com/maps/dir/?api=1&destination={lat},{lon}&travelmode=driving"
@@ -472,7 +467,7 @@ def dispatch_authority_alerts(
         else ("YES (Live Scene Photo Attached)" if scene_photo_base64 else "No photo attached")
     )
 
-    if target_sms:
+    if sms_recipients:
         sms_title = (
             "🚨 RAKSHAM ZERO-BYSTANDER CRASH DISPATCH 🚨"
             if zero_bystander
@@ -493,9 +488,9 @@ def dispatch_authority_alerts(
             f"📡 Live Track: {live_link}\n"
             f"{sms_source}"
         )
-        send_textbee_sms(target_sms, auth_sms)
+        send_textbee_sms(sms_recipients, auth_sms)
 
-    if target_emails and email_webhook_url:
+    if email_recipients and email_webhook_url:
         hosp = services.get("hospital") or {}
         pol = services.get("police_station") or {}
         amb = services.get("ambulance") or {}
@@ -518,15 +513,13 @@ def dispatch_authority_alerts(
             f"Police: {pol.get('name', 'N/A')} (ETA: {pol.get('eta_min', 'N/A')} min)\n"
             f"Ambulance: {amb.get('name', 'N/A')} (ETA: {amb.get('eta_min', 'N/A')} min)\n"
         )
-        if demo_email:
-            body += f"\n[DEMO MODE] Production targets: {', '.join(email_recipients)}\n"
 
         subject_prefix = "RAKSHAM ZERO-BYSTANDER CRASH" if zero_bystander else "RAKSHAM SOS DISPATCH"
         try:
             resp = requests.post(
                 email_webhook_url,
                 json={
-                    "to": ", ".join(target_emails),
+                    "to": ", ".join(email_recipients),
                     "subject": f"{subject_prefix}: {victim.get('name', 'Victim')} ({victim.get('blood_group', 'N/A')})",
                     "body": body,
                     "photo_base64": scene_photo_base64,
