@@ -275,6 +275,9 @@ class EmergencyPayload(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     services: dict = {}
+    zero_bystander: bool = False
+    notify_authorities: bool = False
+    trigger_type: str = "qr_scan"
 
 
 class AuthorityAlertPayload(BaseModel):
@@ -284,6 +287,7 @@ class AuthorityAlertPayload(BaseModel):
     services: dict = {}
     categories: List[str] = ["hospital", "police_station", "ambulance"]
     scene_photo_base64: Optional[str] = None
+    zero_bystander: bool = False
 
 
 class TriagePayload(BaseModel):
@@ -360,7 +364,9 @@ def normalize_indian_phone(phone: str) -> str:
     return digits
 
 
-def send_family_and_killswitch_sms(contacts, services, lat, lon, user_id, victim, safe_token):
+def send_family_and_killswitch_sms(
+    contacts, services, lat, lon, user_id, victim, safe_token, zero_bystander: bool = False
+):
     maps_link = (
         f"https://www.google.com/maps/search/?api=1&query={lat:.6f},{lon:.6f}"
         if lat is not None and lon is not None
@@ -385,8 +391,19 @@ def send_family_and_killswitch_sms(contacts, services, lat, lon, user_id, victim
     amb_name = amb.get("name", "108 Emergency Ambulance")
     amb_phone = amb.get("sms_mobile") or amb.get("landline") or amb.get("phone") or "108"
 
+    header = (
+        "🚨 RAKSHAM AUTO-CRASH ALERT (NO BYSTANDER) 🚨"
+        if zero_bystander
+        else "🚨 RAKSHAM CRITICAL ALERT 🚨"
+    )
+    footer = (
+        "⚠️ Severe road accident detected & rider did not respond. Nearest authorities have been alerted automatically."
+        if zero_bystander
+        else "⚠️ Immediate medical assistance is required!"
+    )
+
     alert_text = (
-        f"🚨 RAKSHAM CRITICAL ALERT 🚨\n\n"
+        f"{header}\n\n"
         f"👤 Victim: {victim.get('name') or 'Unknown Victim'}\n"
         f"🩸 Blood Group: {victim.get('blood_group') or 'N/A'}\n"
         f"📍 Incident Pin: {maps_link}\n"
@@ -394,7 +411,7 @@ def send_family_and_killswitch_sms(contacts, services, lat, lon, user_id, victim
         f"🏥 Nearest Hospital: {hosp_name} ({hosp_phone})\n"
         f"🚓 Nearest Police: {police_name} ({police_phone})\n"
         f"🚑 Nearest Ambulance: {amb_name} ({amb_phone})\n\n"
-        f"⚠️ Immediate medical assistance is required!"
+        f"{footer}"
     )
     clean_contacts = [normalize_indian_phone(c) for c in contacts if c and len(c.strip()) >= 5]
     send_textbee_sms(clean_contacts, alert_text)
@@ -403,7 +420,7 @@ def send_family_and_killswitch_sms(contacts, services, lat, lon, user_id, victim
         time.sleep(2.5)
         safe_url = f"{BACKEND_PUBLIC_URL}/safe/{safe_token}"
         killswitch_text = (
-            f"RAKSHAM ALERT: Your emergency QR was triggered.\n"
+            f"RAKSHAM ALERT: Your emergency alert was triggered.\n"
             f"If you are SAFE (false alarm), open this link and tap Confirm Safe:\n"
             f"{safe_url}"
         )
@@ -421,6 +438,7 @@ def dispatch_authority_alerts(
     user_id: str,
     victim: dict,
     scene_photo_base64: Optional[str] = None,
+    zero_bystander: bool = False,
 ):
     email_webhook_url = (os.getenv("EMAIL_WEBHOOK_URL") or "").strip()
     demo_phone = (os.getenv("DEMO_OVERRIDE_PHONE") or "").strip()
@@ -448,18 +466,32 @@ def dispatch_authority_alerts(
     )
     live_link = f"https://raksham-pi.vercel.app/track.html?id={user_id}"
     medical_summary = victim.get("medical_summary") if victim.get("show_medical_summary", True) else "Hidden by user"
-    verified_tag = "YES (Live Scene Photo Attached)" if scene_photo_base64 else "No photo attached"
+    verified_tag = (
+        "AUTOMATED CRASH DETECTION (Zero Bystander — Rider Unresponsive, No Photo Available)"
+        if zero_bystander
+        else ("YES (Live Scene Photo Attached)" if scene_photo_base64 else "No photo attached")
+    )
 
     if target_sms:
+        sms_title = (
+            "🚨 RAKSHAM ZERO-BYSTANDER CRASH DISPATCH 🚨"
+            if zero_bystander
+            else "🚨 RAKSHAM EMERGENCY DISPATCH 🚨"
+        )
+        sms_source = (
+            "Auto-triggered by Raksham Crash Guard (Rider unresponsive, no bystander)."
+            if zero_bystander
+            else "Requested via Raksham QR Emergency Alert."
+        )
         auth_sms = (
-            f"🚨 RAKSHAM EMERGENCY DISPATCH 🚨\n\n"
+            f"{sms_title}\n\n"
             f"👤 Victim: {victim.get('name') or 'Unknown'}\n"
             f"🩸 Blood Group: {victim.get('blood_group') or 'N/A'}\n"
             f"⚠️ Allergies: {victim.get('allergies') or 'None'}\n"
             f"🩺 Conditions: {victim.get('conditions') or 'None'}\n"
             f"📍 Directions: {maps_link}\n"
             f"📡 Live Track: {live_link}\n"
-            f"Requested via Raksham QR Emergency Alert."
+            f"{sms_source}"
         )
         send_textbee_sms(target_sms, auth_sms)
 
@@ -471,7 +503,7 @@ def dispatch_authority_alerts(
         body = (
             f"RAKSHAM CRITICAL EMERGENCY DISPATCH\n"
             f"{'=' * 40}\n"
-            f"Bystander Live Verification: {verified_tag}\n\n"
+            f"Verification Mode: {verified_tag}\n\n"
             f"Victim Name: {victim.get('name', 'Unknown')}\n"
             f"Blood Group: {victim.get('blood_group', 'N/A')}\n"
             f"Allergies: {victim.get('allergies', 'None listed')}\n"
@@ -489,12 +521,13 @@ def dispatch_authority_alerts(
         if demo_email:
             body += f"\n[DEMO MODE] Production targets: {', '.join(email_recipients)}\n"
 
+        subject_prefix = "RAKSHAM ZERO-BYSTANDER CRASH" if zero_bystander else "RAKSHAM SOS DISPATCH"
         try:
             resp = requests.post(
                 email_webhook_url,
                 json={
                     "to": ", ".join(target_emails),
-                    "subject": f"RAKSHAM SOS DISPATCH: {victim.get('name', 'Victim')} ({victim.get('blood_group', 'N/A')})",
+                    "subject": f"{subject_prefix}: {victim.get('name', 'Victim')} ({victim.get('blood_group', 'N/A')})",
                     "body": body,
                     "photo_base64": scene_photo_base64,
                 },
@@ -636,18 +669,20 @@ async def trigger_emergency(payload: EmergencyPayload, request: Request, backgro
     recent_ip_hits[client_ip] = hits
 
     safe_token = uuid.uuid4().hex[:12]
+    authorities_dispatched = False
 
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
         cursor.execute(
-            "SELECT name, blood_group, phone, em1, em2, em3, em4, em5, em6 FROM users WHERE user_id = %s",
+            "SELECT name, blood_group, allergies, conditions, phone, em1, em2, em3, em4, em5, em6, medical_summary, show_medical_summary FROM users WHERE user_id = %s",
             (payload.user_id,),
         )
         row = cursor.fetchone()
         cursor.close()
         conn.close()
         if row:
+            victim_dict = dict(row)
             contacts = [row["em1"], row["em2"], row["em3"], row["em4"], row["em5"], row["em6"]]
             active_alert_tokens[safe_token] = {
                 "user_id": payload.user_id,
@@ -663,13 +698,32 @@ async def trigger_emergency(payload: EmergencyPayload, request: Request, backgro
                 payload.latitude,
                 payload.longitude,
                 payload.user_id,
-                dict(row),
+                victim_dict,
                 safe_token,
+                payload.zero_bystander,
             )
+            if payload.zero_bystander or payload.notify_authorities:
+                authorities_dispatched = True
+                background_tasks.add_task(
+                    dispatch_authority_alerts,
+                    services,
+                    ["hospital", "police_station", "ambulance"],
+                    payload.latitude,
+                    payload.longitude,
+                    payload.user_id,
+                    victim_dict,
+                    None,
+                    True,
+                )
     except Exception as e:
         print(f"Trigger emergency error: {e}")
 
-    return {"status": "Family Emergency Alert Triggered", "safe_token": safe_token, "services": services}
+    return {
+        "status": "Zero-Bystander Emergency & Authorities Triggered" if authorities_dispatched else "Family Emergency Alert Triggered",
+        "authorities_dispatched": authorities_dispatched,
+        "safe_token": safe_token,
+        "services": services,
+    }
 
 
 @app.get("/safe/{token}", response_class=HTMLResponse)
